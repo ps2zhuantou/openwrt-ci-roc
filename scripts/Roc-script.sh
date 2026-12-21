@@ -312,6 +312,7 @@ fi
 git clone --depth=1 https://github.com/ps2zhuantou/luci-app-easytier.git package/luci-app-easytier
 git clone --depth=1 https://github.com/nikkinikki-org/OpenWrt-nikki.git package/luci-app-nikki
 git clone --depth=1 https://github.com/nikkinikki-org/OpenWrt-momo.git package/luci-app-momo
+git clone --depth=1 https://github.com/ps2zhuantou/multiddns.git package/luci-app-multiddns
 
 ### PassWall & OpenClash ###
 
