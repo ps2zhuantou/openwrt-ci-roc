@@ -23,11 +23,13 @@ OPENLIST2_REPO="${OPENLIST2_REPO:-https://github.com/laipeng668/luci-app-openlis
 OPENLIST2_REF="${OPENLIST2_REF:-main}"
 LUCKY_REPO="${LUCKY_REPO:-https://github.com/gdy666/luci-app-lucky}"
 LUCKY_REF="${LUCKY_REF:-main}"
-# 需要把“你的用户名”换成你自己的 GitHub 用户名
 MULTIDDNS_REPO="${MULTIDDNS_REPO:-https://github.com/ps2zhuantou/multiddns}"
 MULTIDDNS_REF="${MULTIDDNS_REF:-main}"
 EASYTIER_REPO="${EASYTIER_REPO:-https://github.com/ps2zhuantou/luci-app-easytier}"
 EASYTIER_REF="${EASYTIER_REF:-main}"
+# SUBSTORE_REF 留空表示使用仓库默认分支
+SUBSTORE_REPO="${SUBSTORE_REPO:-https://github.com/ps2zhuantou/luci-app-substore}"
+SUBSTORE_REF="${SUBSTORE_REF:-}"
 OPENWRT_TARGET="${OPENWRT_TARGET:-x86}"
 OPENWRT_SUBTARGET="${OPENWRT_SUBTARGET:-64}"
 OPENWRT_TARGET_PROFILE="${OPENWRT_TARGET_PROFILE:-}"
@@ -94,7 +96,7 @@ normalize_package_selection() {
     "" | all | "全部")
       printf 'all\n'
       ;;
-    frp | nginx | luci-app-aria2 | luci-app-easytier | luci-app-frpc | luci-app-frps | luci-app-gecoosac | luci-app-lucky | luci-app-multiddns | luci-app-openlist2 | luci-theme-argon | luci-theme-aurora)
+    frp | nginx | luci-app-aria2 | luci-app-easytier | luci-app-frpc | luci-app-frps | luci-app-gecoosac | luci-app-lucky | luci-app-multiddns | luci-app-openlist2 | luci-app-substore | luci-theme-argon | luci-theme-aurora)
       printf '%s\n' "$selection"
       ;;
     aria2 | ariang)
@@ -118,6 +120,9 @@ normalize_package_selection() {
     multiddns)
       printf 'luci-app-multiddns\n'
       ;;
+    substore)
+      printf 'luci-app-substore\n'
+      ;;
     openlist | openlist2)
       printf 'luci-app-openlist2\n'
       ;;
@@ -128,7 +133,7 @@ normalize_package_selection() {
       printf 'luci-app-lucky\n'
       ;;
     *)
-      die "Unsupported PACKAGE_SELECTION: ${1:-} (supported: all, nginx, luci-app-aria2, luci-app-easytier, luci-app-frpc, luci-app-frps, luci-app-gecoosac, luci-app-lucky, luci-app-multiddns, luci-app-openlist2, luci-theme-argon, luci-theme-aurora; legacy aliases: aria2, ariang, easytier, frp, gecoosac, lucky, multiddns, openlist2)"
+      die "Unsupported PACKAGE_SELECTION: ${1:-} (supported: all, nginx, luci-app-aria2, luci-app-easytier, luci-app-frpc, luci-app-frps, luci-app-gecoosac, luci-app-lucky, luci-app-multiddns, luci-app-openlist2, luci-app-substore, luci-theme-argon, luci-theme-aurora; legacy aliases: aria2, ariang, easytier, frp, gecoosac, lucky, multiddns, openlist2, substore)"
       ;;
   esac
 }
@@ -670,18 +675,21 @@ git_clone_package_repo() {
   local ref="$2"
   local target_path="$3"
   local makefile_path
+  local branch_args=()
   shift 3
+
+  [ -z "$ref" ] || branch_args=(--branch "$ref")
 
   rm -rf "$target_path"
   git clone \
     --depth=1 \
     --no-tags \
-    --branch "$ref" \
+    "${branch_args[@]}" \
     --single-branch \
     "$repourl" \
     "$target_path"
 
-  record_git_checkout "$(basename "${repourl%.git}")" "$repourl" "$ref" "$target_path"
+  record_git_checkout "$(basename "${repourl%.git}")" "$repourl" "${ref:-default}" "$target_path"
 
   for makefile_path in "$@"; do
     [ -f "$target_path/$makefile_path" ] || die "Package Makefile not found: $target_path/$makefile_path"
@@ -783,6 +791,17 @@ load_custom_packages() {
       easytier/Makefile \
       luci-app-easytier/Makefile
   fi
+
+  if selection_in luci-app-substore; then
+    # 仓库目录结构未固定：不强制校验具体路径，只要求两层以内能找到 Makefile
+    git_clone_package_repo "$SUBSTORE_REPO" "$SUBSTORE_REF" "$SDK_ROOT/package/substore"
+    [ -n "$(find "$SDK_ROOT/package/substore" -maxdepth 2 -type f -name Makefile -print -quit)" ] ||
+      die "No package Makefile was found under: $SDK_ROOT/package/substore"
+    # 仓库里没有提交执行位时兜底
+    find "$SDK_ROOT/package/substore" -type f \
+      \( -path '*/root/etc/init.d/*' -o -path '*/root/usr/bin/*' -o -path '*/root/usr/sbin/*' \) \
+      -exec chmod +x {} +
+  fi
 }
 
 prune_luci_translations() {
@@ -800,6 +819,7 @@ prune_luci_translations() {
     "$SDK_ROOT/package/luci-theme-aurora" \
     "$SDK_ROOT/package/multiddns" \
     "$SDK_ROOT/package/easytier" \
+    "$SDK_ROOT/package/substore" \
     "$SDK_ROOT/package/roc" \
     "$SDK_ROOT/package/feeds/luci" \
     "$SDK_ROOT/feeds/luci/applications"; do
@@ -992,6 +1012,10 @@ generate_artifact_filters() {
     add_luci_i18n_packages easytier
   fi
 
+  if selection_in luci-app-substore && config_package_enabled luci-app-substore; then
+    add_artifact_package luci-app-substore
+  fi
+
   if selection_in luci-theme-aurora; then
     config_package_enabled luci-theme-aurora && add_artifact_package luci-theme-aurora
     if config_package_enabled luci-app-aurora-config; then
@@ -1097,6 +1121,11 @@ artifact_package_group() {
     package_file_matches_name "$package_file_name" luci-i18n-easytier-zh-cn ||
     package_file_matches_name "$package_file_name" luci-i18n-easytier-zh-tw; then
     printf 'luci-app-easytier\n'
+    return 0
+  fi
+
+  if package_file_matches_name "$package_file_name" luci-app-substore; then
+    printf 'luci-app-substore\n'
     return 0
   fi
 
@@ -1217,7 +1246,21 @@ artifact_group_is_arch_independent() {
     [ "$group_name" = luci-app-multiddns ]
 }
 
+# luci-app-substore 的编译目标：子目录 Makefile 优先，其次仓库根目录 Makefile
+substore_compile_target() {
+  local base_dir="$SDK_ROOT/package/substore"
+
+  if [ -f "$base_dir/luci-app-substore/Makefile" ]; then
+    printf 'package/substore/luci-app-substore/compile\n'
+  elif [ -f "$base_dir/Makefile" ]; then
+    printf 'package/substore/compile\n'
+  fi
+
+  return 0
+}
+
 generate_compile_targets() {
+  local substore_target
   COMPILE_TARGETS=()
 
   if selection_in luci-app-aria2 && {
@@ -1311,6 +1354,11 @@ generate_compile_targets() {
 
   if selection_in luci-app-easytier && config_package_enabled luci-app-easytier; then
     add_compile_target package/easytier/luci-app-easytier/compile
+  fi
+
+  if selection_in luci-app-substore && config_package_enabled luci-app-substore; then
+    substore_target="$(substore_compile_target)"
+    [ -z "$substore_target" ] || add_compile_target "$substore_target"
   fi
 
   if selection_in luci-theme-aurora && ! artifact_group_should_be_skipped luci-theme-aurora; then
