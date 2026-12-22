@@ -39,6 +39,8 @@ on:
           - luci-app-openlist2
           - luci-theme-argon
           - luci-theme-aurora
+          - luci-app-easytier
+          - luci-app-multiddns
   workflow_call:
     inputs:
       sdk_version:
