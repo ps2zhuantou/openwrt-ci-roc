@@ -41,6 +41,7 @@ on:
           - luci-theme-aurora
           - luci-app-easytier
           - luci-app-multiddns
+          - luci-app-substore
   workflow_call:
     inputs:
       sdk_version:
