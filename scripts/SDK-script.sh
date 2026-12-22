@@ -786,11 +786,6 @@ load_custom_packages() {
   if selection_in luci-app-substore; then
     git_clone_package_repo "$SUBSTORE_REPO" "$SUBSTORE_REF" "$SDK_ROOT/package/substore" \
       luci-app-substore/Makefile
-    # 仓库里没有提交执行位时，这里兜底，避免安装后脚本无执行权限
-    chmod +x \
-      "$SDK_ROOT/package/substore/luci-app-substore/root/usr/bin/substore" \
-      "$SDK_ROOT/package/substore/luci-app-substore/root/etc/init.d/substore" \
-      "$SDK_ROOT/package/substore/luci-app-substore/root/etc/hotplug.d/iface/90-substore"
   fi
 
   if selection_in luci-app-easytier; then
