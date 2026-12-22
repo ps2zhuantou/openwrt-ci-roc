@@ -25,7 +25,7 @@ LUCKY_REPO="${LUCKY_REPO:-https://github.com/gdy666/luci-app-lucky}"
 LUCKY_REF="${LUCKY_REF:-main}"
 MULTIDDNS_REPO="${MULTIDDNS_REPO:-https://github.com/ps2zhuantou/multiddns}"
 MULTIDDNS_REF="${MULTIDDNS_REF:-main}"
-EASYTIER_REPO="${EASYTIER_REPO:-https://github.com/EasyTier/luci-app-easytier}"
+EASYTIER_REPO="${EASYTIER_REPO:-https://github.com/ps2zhuantou/luci-app-easytier}"
 EASYTIER_REF="${EASYTIER_REF:-main}"
 # SUBSTORE_REF 留空表示使用仓库默认分支
 SUBSTORE_REPO="${SUBSTORE_REPO:-https://github.com/XiaoHaiSly/luci-app-substore}"
