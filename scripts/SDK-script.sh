@@ -28,7 +28,7 @@ MULTIDDNS_REF="${MULTIDDNS_REF:-main}"
 EASYTIER_REPO="${EASYTIER_REPO:-https://github.com/ps2zhuantou/luci-app-easytier}"
 EASYTIER_REF="${EASYTIER_REF:-main}"
 # SUBSTORE_REF 留空表示使用仓库默认分支
-SUBSTORE_REPO="${SUBSTORE_REPO:-https://github.com/XiaoHaiSly/luci-app-substore}"
+SUBSTORE_REPO="${SUBSTORE_REPO:-https://github.com/ps2zhuantou/luci-app-substore}"
 SUBSTORE_REF="${SUBSTORE_REF:-}"
 OPENWRT_TARGET="${OPENWRT_TARGET:-x86}"
 OPENWRT_SUBTARGET="${OPENWRT_SUBTARGET:-64}"
