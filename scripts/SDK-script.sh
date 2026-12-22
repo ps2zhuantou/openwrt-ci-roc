@@ -26,6 +26,8 @@ LUCKY_REF="${LUCKY_REF:-main}"
 # 需要把“你的用户名”换成你自己的 GitHub 用户名
 MULTIDDNS_REPO="${MULTIDDNS_REPO:-https://github.com/ps2zhuantou/multiddns}"
 MULTIDDNS_REF="${MULTIDDNS_REF:-main}"
+SUBSTORE_REPO="${SUBSTORE_REPO:-https://github.com/ps2zhuantou/luci-app-substore}"
+SUBSTORE_REF="${SUBSTORE_REF:-main}"
 EASYTIER_REPO="${EASYTIER_REPO:-https://github.com/ps2zhuantou/luci-app-easytier}"
 EASYTIER_REF="${EASYTIER_REF:-main}"
 OPENWRT_TARGET="${OPENWRT_TARGET:-x86}"
@@ -94,7 +96,7 @@ normalize_package_selection() {
     "" | all | "全部")
       printf 'all\n'
       ;;
-    frp | nginx | luci-app-aria2 | luci-app-easytier | luci-app-frpc | luci-app-frps | luci-app-gecoosac | luci-app-lucky | luci-app-multiddns | luci-app-openlist2 | luci-theme-argon | luci-theme-aurora)
+    frp | nginx | luci-app-aria2 | luci-app-easytier | luci-app-frpc | luci-app-frps | luci-app-gecoosac | luci-app-lucky | luci-app-multiddns | luci-app-substore | luci-app-openlist2 | luci-theme-argon | luci-theme-aurora)
       printf '%s\n' "$selection"
       ;;
     aria2 | ariang)
@@ -118,6 +120,9 @@ normalize_package_selection() {
     multiddns)
       printf 'luci-app-multiddns\n'
       ;;
+	substore)
+      printf 'luci-app-substore\n'
+      ;;
     openlist | openlist2)
       printf 'luci-app-openlist2\n'
       ;;
@@ -128,7 +133,7 @@ normalize_package_selection() {
       printf 'luci-app-lucky\n'
       ;;
     *)
-      die "Unsupported PACKAGE_SELECTION: ${1:-} (supported: all, nginx, luci-app-aria2, luci-app-easytier, luci-app-frpc, luci-app-frps, luci-app-gecoosac, luci-app-lucky, luci-app-multiddns, luci-app-openlist2, luci-theme-argon, luci-theme-aurora; legacy aliases: aria2, ariang, easytier, frp, gecoosac, lucky, multiddns, openlist2)"
+      die "Unsupported PACKAGE_SELECTION: ${1:-} (supported: all, nginx, luci-app-aria2, luci-app-easytier, luci-app-frpc, luci-app-frps, luci-app-gecoosac, luci-app-lucky, luci-app-multiddns, luci-app-substore, luci-app-openlist2, luci-theme-argon, luci-theme-aurora; legacy aliases: aria2, ariang, easytier, frp, gecoosac, lucky, multiddns, openlist2)"
       ;;
   esac
 }
@@ -778,6 +783,16 @@ load_custom_packages() {
       "$SDK_ROOT/package/multiddns/luci-app-multiddns/root/etc/hotplug.d/iface/90-multiddns"
   fi
 
+  if selection_in luci-app-substore; then
+    git_clone_package_repo "$SUBSTORE_REPO" "$SUBSTORE_REF" "$SDK_ROOT/package/substore" \
+      luci-app-substore/Makefile
+    # 仓库里没有提交执行位时，这里兜底，避免安装后脚本无执行权限
+    chmod +x \
+      "$SDK_ROOT/package/substore/luci-app-substore/root/usr/bin/substore" \
+      "$SDK_ROOT/package/substore/luci-app-substore/root/etc/init.d/substore" \
+      "$SDK_ROOT/package/substore/luci-app-substore/root/etc/hotplug.d/iface/90-substore"
+  fi
+
   if selection_in luci-app-easytier; then
     git_clone_package_repo "$EASYTIER_REPO" "$EASYTIER_REF" "$SDK_ROOT/package/easytier" \
       easytier/Makefile \
@@ -799,6 +814,7 @@ prune_luci_translations() {
     "$SDK_ROOT/package/luci-app-aurora-config" \
     "$SDK_ROOT/package/luci-theme-aurora" \
     "$SDK_ROOT/package/multiddns" \
+	"$SDK_ROOT/package/substore" \
     "$SDK_ROOT/package/easytier" \
     "$SDK_ROOT/package/roc" \
     "$SDK_ROOT/package/feeds/luci" \
@@ -981,7 +997,9 @@ generate_artifact_filters() {
     add_artifact_package luci-app-multiddns
     add_artifact_package luci-i18n-multiddns-zh-cn
   fi
-
+  if selection_in luci-app-substore && config_package_enabled luci-app-substore; then
+    add_artifact_package luci-app-substore
+  fi
   # easytier 核心只有在配置里显式启用时才会编译和输出
   if selection_in luci-app-easytier && config_package_enabled easytier; then
     add_artifact_package easytier
@@ -1089,6 +1107,11 @@ artifact_package_group() {
   if package_file_matches_name "$package_file_name" luci-app-multiddns ||
     package_file_matches_name "$package_file_name" luci-i18n-multiddns-zh-cn; then
     printf 'luci-app-multiddns\n'
+    return 0
+  fi
+  
+  if package_file_matches_name "$package_file_name" luci-app-substore; then
+    printf 'luci-app-substore\n'
     return 0
   fi
 
@@ -1214,6 +1237,7 @@ artifact_group_is_arch_independent() {
   # multiddns 为 PKGARCH:=all 的纯脚本包，和主题一样只需编译一次
   [ "$group_name" = luci-theme-argon ] ||
     [ "$group_name" = luci-theme-aurora ] ||
+	[ "$group_name" = luci-app-substore ] ||
     [ "$group_name" = luci-app-multiddns ]
 }
 
@@ -1303,6 +1327,11 @@ generate_compile_targets() {
   if selection_in luci-app-multiddns && config_package_enabled luci-app-multiddns &&
     ! artifact_group_should_be_skipped luci-app-multiddns; then
     add_compile_target package/multiddns/luci-app-multiddns/compile
+  fi
+
+  if selection_in luci-app-substore && config_package_enabled luci-app-substore &&
+    ! artifact_group_should_be_skipped luci-app-substore; then
+    add_compile_target package/substore/luci-app-substore/compile
   fi
 
   if selection_in luci-app-easytier && config_package_enabled easytier; then
