@@ -343,3 +343,9 @@ fi
 
 ./scripts/feeds update -i -a
 ./scripts/feeds install -a
+
+# 软件包页面允许安装手动上传的未签名 apk
+PM_CALL=feeds/luci/applications/luci-app-package-manager/root/usr/libexec/package-manager-call
+sed -i '/\$cmd \$action "\$@" <\/dev\/null/i\
+case "$ipkg_bin $action $*" in "apk add "*/tmp/*.apk*) cmd="$cmd --allow-untrusted" ;; esac' "$PM_CALL"
+grep -q -- '--allow-untrusted' "$PM_CALL" || { echo "未签名 apk 补丁应用失败"; exit 1; }
