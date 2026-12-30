@@ -344,7 +344,18 @@ fi
 ./scripts/feeds update -i -a
 ./scripts/feeds install -a
 
-# 开关页面
+#!/bin/bash
+# 未签名 apk 安装开关（默认关闭），需在源码根目录、feeds install 之后运行
+set -e
+
+PM_CALL=feeds/luci/applications/luci-app-package-manager/root/usr/libexec/package-manager-call
+
+if ! grep -q 'allow_untrusted' "$PM_CALL"; then
+  sed -i '/\$cmd \$action "\$@" <\/dev\/null/i\
+[ "$(uci -q get luci.main.allow_untrusted)" = 1 ] && case "$ipkg_bin $action $*" in "apk add "*/tmp/*.apk*) cmd="$cmd --allow-untrusted" ;; esac' "$PM_CALL"
+fi
+grep -q -- '--allow-untrusted' "$PM_CALL" || { echo "未签名 apk 补丁应用失败"; exit 1; }
+
 mkdir -p files/www/luci-static/resources/view files/usr/share/luci/menu.d files/usr/share/rpcd/acl.d
 
 cat > files/www/luci-static/resources/view/untrusted-apk.js <<'EOF'
@@ -384,5 +395,4 @@ cat > files/usr/share/rpcd/acl.d/luci-untrusted-apk.json <<'EOF'
   }
 }
 EOF
-case "$ipkg_bin $action $*" in "apk add "*/tmp/*.apk*) cmd="$cmd --allow-untrusted" ;; esac' "$PM_CALL"
-grep -q -- '--allow-untrusted' "$PM_CALL" || { echo "未签名 apk 补丁应用失败"; exit 1; }
+echo "未签名 apk 开关已加入"
