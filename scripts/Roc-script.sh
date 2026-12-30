@@ -344,5 +344,5 @@ fi
 ./scripts/feeds update -i -a
 ./scripts/feeds install -a
 
-
+# 未签名 apk 安装开关
 bash "$GITHUB_WORKSPACE/scripts/untrusted-apk.sh"
