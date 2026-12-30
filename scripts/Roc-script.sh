@@ -344,12 +344,6 @@ fi
 ./scripts/feeds update -i -a
 ./scripts/feeds install -a
 
-# 未签名 apk 安装开关（默认关闭）
-PM_CALL=feeds/luci/applications/luci-app-package-manager/root/usr/libexec/package-manager-call
-sed -i '/\$cmd \$action "\$@" <\/dev\/null/i\
-[ "$(uci -q get luci.main.allow_untrusted)" = 1 ] && case "$ipkg_bin $action $*" in "apk add "*/tmp/*.apk*) cmd="$cmd --allow-untrusted" ;; esac' "$PM_CALL"
-grep -q -- '--allow-untrusted' "$PM_CALL" || { echo "未签名 apk 补丁应用失败"; exit 1; }
-
 # 开关页面
 mkdir -p files/www/luci-static/resources/view files/usr/share/luci/menu.d files/usr/share/rpcd/acl.d
 
