@@ -20,7 +20,7 @@ jobs:
       repo_url: https://github.com/laipeng668/openwrt-6.x.git
       repo_branch: 25.12-nss
       config_file: configs/IPQ807X.config
-      firmware_tag: IPQ807X
+      firmware_tag: IPQ807X-dev
       kernel_file: kernel-6.12
       artifact_prefix: IPQ807X
       manifest_file: libwrt-qualcommax-ipq807x.manifest
